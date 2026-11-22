@@ -1,0 +1,17 @@
+
+[dev]
+pytest>=7.0
+pytest-cov>=4.0
+ruff>=0.6
+mypy>=1.10
+build>=1.2
+
+[github]
+PyGithub>=2.1
+
+[jira]
+jira>=3.8
+
+[tracker]
+PyGithub>=2.1
+jira>=3.8

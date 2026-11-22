@@ -1,0 +1,65 @@
+Metadata-Version: 2.4
+Name: agent-taskstate
+Version: 1.1.0
+Summary: SQLite-backed CLI for long-running task state management
+Author: agent-taskstate-team
+License: MIT
+Classifier: Development Status :: 5 - Production/Stable
+Classifier: Environment :: Console
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Programming Language :: Python :: 3.13
+Classifier: Topic :: Software Development
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Provides-Extra: github
+Requires-Dist: PyGithub>=2.1; extra == "github"
+Provides-Extra: jira
+Requires-Dist: jira>=3.8; extra == "jira"
+Provides-Extra: tracker
+Requires-Dist: PyGithub>=2.1; extra == "tracker"
+Requires-Dist: jira>=3.8; extra == "tracker"
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0; extra == "dev"
+Requires-Dist: pytest-cov>=4.0; extra == "dev"
+Requires-Dist: ruff>=0.6; extra == "dev"
+Requires-Dist: mypy>=1.10; extra == "dev"
+Requires-Dist: build>=1.2; extra == "dev"
+Dynamic: license-file
+
+# agent-taskstate
+
+Version: **1.1.0**
+
+SQLite-backed task state CLI for durable task recovery. The canonical Python
+package is `agent_taskstate`; `src.cli` remains a one-minor deprecation shim.
+
+## 1.1.0 contract
+
+- Python 3.10--3.13; console entry point: `agent-taskstate = agent_taskstate.cli:main`
+- Existing plural tables are preserved and migrated transactionally.
+- `tasks` status changes use `StateTransitionService` and append to `state_transitions`.
+- `task history` returns chronological JSON; repeated status updates are no-ops.
+- `state put` is insert-only; `state patch` is an atomic revision-guarded update.
+- Context rebuild stores a complete immutable snapshot, audited source rows, raw flags,
+  generator metadata, and resolver diagnostics.
+- New refs are `<domain>:<entity_type>:<provider>:<entity_id>`; legacy 3-segment
+  refs are read-compatible and canonicalized on write.
+- Tracker outbound operations exist only as explicit `tracker comment` and
+  `tracker status` commands. Secrets are represented by environment variable names.
+
+## Verification
+
+```powershell
+uv run pytest -q
+python -m build
+agent-taskstate --help
+```
+
+仕様正本は `docs/src/`、DB正本は `docs/schema/agent-taskstate.sql`、
+検収記録は `docs/acceptance/` です。

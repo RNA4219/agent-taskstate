@@ -12,7 +12,7 @@ except ImportError:  # pragma: no cover
     yaml = None
 
 
-DEFAULT_CONFIG_PATH = Path(__file__).parent.parent / "config" / "transitions.yaml"
+DEFAULT_CONFIG_PATH = Path(__file__).parent.parent.parent / "config" / "transitions.yaml"
 
 
 @dataclass
@@ -64,15 +64,21 @@ class TransitionConfig:
             return cls()
         with config_path.open("r", encoding="utf-8") as handle:
             data = yaml.safe_load(handle) or {}
+        # An explicitly present "transitions" section is authoritative, even
+        # when empty; only a missing section falls back to the defaults.
+        transitions = data.get("transitions")
         return cls(
             workflow=data.get("workflow", "default"),
             statuses=set(data.get("statuses", cls().statuses)),
             terminal_states=set(data.get("terminal_states", cls().terminal_states)),
-            allowed_transitions={
-                status: set(trans.get("allowed", []))
-                for status, trans in data.get("transitions", {}).items()
-            }
-            or cls().allowed_transitions,
+            allowed_transitions=(
+                {
+                    status: set(trans.get("allowed", []))
+                    for status, trans in transitions.items()
+                }
+                if transitions is not None
+                else cls().allowed_transitions
+            ),
             reason_required=data.get("reason_required", cls().reason_required),
             actor_types=set(data.get("actor_types", cls().actor_types)),
         )

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from .transition_config import DEFAULT_CONFIG, TransitionConfig
+from .transition_config import DEFAULT_CONFIG, TransitionConfig, get_config
 
 ALLOWED_TRANSITIONS = DEFAULT_CONFIG.allowed_transitions
 TERMINAL_STATES = DEFAULT_CONFIG.terminal_states
@@ -60,19 +60,15 @@ def gen_id() -> str:
 
 
 def can_transition(from_status: str, to_status: str) -> bool:
-    return to_status in ALLOWED_TRANSITIONS.get(from_status, set())
+    return get_config().can_transition(from_status, to_status)
 
 
 def is_terminal(status: str) -> bool:
-    return status in TERMINAL_STATES
+    return get_config().is_terminal(status)
 
 
 def requires_reason(from_status: str, to_status: str) -> bool:
-    if from_status == "done" and to_status == "in_progress":
-        return True
-    if to_status in TERMINAL_STATES:
-        return True
-    return False
+    return get_config().requires_reason(from_status, to_status)
 
 
 def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
@@ -89,7 +85,7 @@ class StateTransitionService:
 
     def __init__(self, conn: sqlite3.Connection, config: Optional[TransitionConfig] = None):
         self.conn = conn
-        self.config = config or DEFAULT_CONFIG
+        self.config = config or get_config()
 
     @property
     def allowed_transitions(self) -> dict:
@@ -146,7 +142,7 @@ class StateTransitionService:
             if self.is_terminal(from_status):
                 raise TerminalStateError(from_status)
             raise InvalidTransitionError(from_status, to_status)
-        if self.requires_reason(from_status, to_status) and not reason:
+        if self.requires_reason(from_status, to_status) and not (reason or "").strip():
             raise MissingReasonError(f"{from_status} -> {to_status}")
 
         transition_id = gen_id()
@@ -196,7 +192,7 @@ class StateTransitionService:
             (task_id,),
         ).fetchone()
         if exists:
-            return self.get_history(task_id)[0]
+            return next(h for h in self.get_history(task_id) if h.from_status is None)
         transition = StateTransition(
             id=gen_id(),
             task_id=task_id,
